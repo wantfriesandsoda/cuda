@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>main.cu Flow Diagram</title>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .diagram-container {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Main.cu Flow Diagram</h1>
+        <div class="diagram-container">
+            <div class="mermaid">
+flowchart TD
+    A["main/START"] --> B["Parse command line args"]
+    B --> B1["iterations = 100<br/>csvName = 'mycompare_1_results.csv'"]
+    B --> C["Retrieve GPU device properties"]
+    C --> C1["Get driver version<br/>Get runtime version<br/>Calculate global memory GB"]
+
+    C1 --> D["Open CSV file for output"]
+    D --> D1["Write CSV header"]
+
+    D1 --> E["Create list of test sizes<br/>64KB to 128MB"]
+    E --> F["Print benchmark info"]
+
+    F --> G["For each size in sizes"]
+
+    G --> H["Generate RLE runs<br/>via make_rle"]
+    H --> H1["Create random runs with<br/>offset, length, value"]
+
+    H1 --> I["Allocate CPU output: cpuOut"]
+    I --> J["Allocate GPU output: gpuOut"]
+    J --> J1["Allocate GPU memory: dOut"]
+
+    J1 --> K["Benchmark CPU decompress"]
+    K --> K1["Run cpu_decompress<br/>iterations times"]
+    K1 --> K2["Return average time"]
+
+    K2 --> L["Benchmark GPU kernel"]
+    L --> L1["Allocate GPU memory for runs"]
+    L1 --> L2["Copy runs to GPU"]
+    L2 --> L3["Create CUDA events"]
+    L3 --> L4["Record start event"]
+    L4 --> L5["Launch kernel<br/>iterations times<br/>Blocks = run count<br/>Threads = 256"]
+    L5 --> L6["Record stop event"]
+    L6 --> L7["Calculate elapsed time<br/>from events"]
+    L7 --> L8["Destroy events<br/>Free GPU memory"]
+    L8 --> L9["Return average time"]
+
+    L9 --> M["Copy GPU results back<br/>to CPU memory"]
+    M --> N["Run CPU decompress<br/>on cpuOut"]
+
+    N --> O{"CPU output == <br/>GPU output?"}
+
+    O -->|No| P["ERROR: Validation failed"]
+    P --> Q["Free GPU memory<br/>Return EXIT_FAILURE"]
+    Q --> Z["END/EXIT"]
+
+    O -->|Yes| R["Calculate speedup<br/>= cpuMs / gpuMs"]
+    R --> S["Print results to console"]
+    S --> T["Write results to CSV"]
+    T --> U["Free GPU memory"]
+
+    U --> V{"All sizes<br/>processed?"}
+    V -->|No| G
+    V -->|Yes| W["Print completion message"]
+    W --> X["Return SUCCESS"]
+    X --> Z
+
+    style A fill:#90EE90
+    style Z fill:#FFB6C6
+    style P fill:#FFB6C6
+    style Q fill:#FFB6C6
+    style M fill:#87CEEB
+    style K fill:#87CEEB
+    style L fill:#87CEEB
+    style H fill:#DDA0DD
+    style O fill:#FFE4B5
+            </div>
+        </div>
+    </div>
+</body>
+</html>
